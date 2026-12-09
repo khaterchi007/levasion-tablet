@@ -1,0 +1,43 @@
+name: Build tablette (EAS)
+
+# Lancement manuel depuis l'onglet Actions, ou automatiquement sur un tag v*.
+# Prérequis : secret EXPO_TOKEN (expo.dev > Account settings > Access tokens)
+# et un premier build lancé en local pour créer les identifiants de signature (voir README).
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Plateforme
+        type: choice
+        options: [android, ios, all]
+        default: android
+      profile:
+        description: Profil eas.json
+        type: choice
+        options: [preview, production, development]
+        default: preview
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Lancer le build EAS
+        run: |
+          eas build \
+            --platform "${{ inputs.platform || 'android' }}" \
+            --profile "${{ inputs.profile || 'preview' }}" \
+            --non-interactive --no-wait
+      - name: Où récupérer l'APK / IPA ?
+        run: echo "Suivre le build et télécharger l'artefact sur https://expo.dev (projet levasion-tablet > Builds)" >> "$GITHUB_STEP_SUMMARY"
