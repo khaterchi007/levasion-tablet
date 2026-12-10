@@ -5,7 +5,9 @@ Application **Android / iOS** (Expo SDK 58, React Native) pour les serveurs du b
 - connexion **Google** (SSO) — seuls les emails listés dans `ADMIN_EMAILS` côté API sont acceptés ;
 - réception des commandes **en temps réel** (Socket.IO) avec **son + vibration** ;
 - colonnes *Nouvelles* / *En cours*, boutons *Prendre en charge* → *Servie* / *Annuler* ;
-- onglet *Menu* : marquer un article **épuisé** (il disparaît instantanément du site client) ;
+- onglet *Disponibilités* : marquer un article **épuisé** (il disparaît instantanément du site client) ;
+- onglet *Back-office* (**administrateurs uniquement**) : gérer la carte (catégories, articles, noms, prix,
+  suppression) et l'équipe (qui peut se connecter, rôle serveur ou administrateur) ;
 - l'écran ne se met pas en veille tant que l'app est ouverte.
 
 > ⚠️ Google Sign-In utilise du code natif : l'app ne fonctionne **pas dans Expo Go**.

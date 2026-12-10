@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -7,9 +7,11 @@ import { AuthProvider, useAuth } from './src/auth';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { OrdersScreen } from './src/screens/OrdersScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
+import { BackofficeScreen } from './src/screens/BackofficeScreen';
+import { api, ApiError } from './src/api';
 import { useOrders } from './src/useOrders';
 import { colors } from './src/theme';
-import type { Session } from './src/types';
+import type { Role, Session } from './src/types';
 
 export default function App() {
   return (
@@ -36,9 +38,24 @@ function Root() {
 function Dashboard({ session }: { session: Session }) {
   useKeepAwake(); // la tablette ne se met pas en veille pendant le service
   const { signOut } = useAuth();
-  const [tab, setTab] = useState<'orders' | 'menu'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'backoffice'>('orders');
   const { orders, connected, error, setStatus } = useOrders(session.token, signOut);
   const newCount = orders.filter((o) => o.status === 'new').length;
+
+  // Le rôle fait foi côté API (il peut changer à tout moment) : on le relit à l'ouverture
+  const [role, setRole] = useState<Role | undefined>(session.user.role);
+  useEffect(() => {
+    api.me(session.token).then(
+      (me) => setRole(me.role),
+      (e) => {
+        if (e instanceof ApiError && e.status === 401) signOut();
+      },
+    );
+  }, [session.token, signOut, connected]);
+  const isAdmin = role === 'admin';
+  useEffect(() => {
+    if (!isAdmin && tab === 'backoffice') setTab('orders');
+  }, [isAdmin, tab]);
 
   return (
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
@@ -46,12 +63,13 @@ function Dashboard({ session }: { session: Session }) {
         <Text style={styles.brand}>L'Évasion</Text>
         <View style={styles.tabs}>
           <Tab label={`Commandes${newCount ? ` (${newCount})` : ''}`} on={tab === 'orders'} onPress={() => setTab('orders')} />
-          <Tab label="Menu" on={tab === 'menu'} onPress={() => setTab('menu')} />
+          <Tab label="Disponibilités" on={tab === 'menu'} onPress={() => setTab('menu')} />
+          {isAdmin && <Tab label="Back-office" on={tab === 'backoffice'} onPress={() => setTab('backoffice')} />}
         </View>
         <View style={styles.right}>
           <View style={[styles.dot, { backgroundColor: connected ? colors.ok : colors.warn }]} />
           <Text style={styles.user} numberOfLines={1}>
-            {connected ? session.user.name : 'Reconnexion…'}
+            {connected ? `${session.user.name}${isAdmin ? ' · admin' : ''}` : 'Reconnexion…'}
           </Text>
           <Pressable onPress={signOut} hitSlop={10}>
             <Text style={styles.logout}>Déconnexion</Text>
@@ -59,10 +77,10 @@ function Dashboard({ session }: { session: Session }) {
         </View>
       </View>
       {error && <Text style={styles.error}>{error}</Text>}
-      {tab === 'orders' ? (
-        <OrdersScreen orders={orders} onStatus={setStatus} />
-      ) : (
-        <MenuScreen token={session.token} onUnauthorized={signOut} />
+      {tab === 'orders' && <OrdersScreen orders={orders} onStatus={setStatus} />}
+      {tab === 'menu' && <MenuScreen token={session.token} onUnauthorized={signOut} />}
+      {tab === 'backoffice' && isAdmin && (
+        <BackofficeScreen token={session.token} currentEmail={session.user.email} onUnauthorized={signOut} />
       )}
     </SafeAreaView>
   );

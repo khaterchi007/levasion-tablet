@@ -1,4 +1,5 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { confirm } from '../confirm';
 import { colors } from '../theme';
 import { euros, type Order, type OrderStatus } from '../types';
 
@@ -19,11 +20,10 @@ export function OrderCard({
   const isNew = order.status === 'new';
   const waiting = (now - new Date(order.createdAt).getTime()) / 60000;
 
-  const cancel = () =>
-    Alert.alert(`Annuler la commande de la table ${order.table} ?`, undefined, [
-      { text: 'Non', style: 'cancel' },
-      { text: 'Annuler la commande', style: 'destructive', onPress: () => onStatus(order.id, 'cancelled') },
-    ]);
+  const cancel = async () => {
+    if (await confirm(`Annuler la commande de la table ${order.table} ?`, 'Annuler la commande'))
+      onStatus(order.id, 'cancelled');
+  };
 
   return (
     <View style={[styles.card, isNew && styles.cardNew, isNew && waiting > 5 && styles.cardLate]}>
