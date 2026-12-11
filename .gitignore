@@ -47,3 +47,4 @@ credentials/
 *.apk
 *.aab
 *.ipa
+*.idea/

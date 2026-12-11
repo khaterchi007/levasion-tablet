@@ -7,7 +7,7 @@
     "base": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://levasion-bar.com",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "REMPLACER-web.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "111142177349-gsj7segfod7odu3825mkmcod556ecftp.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "REMPLACER-ios.apps.googleusercontent.com"
       }
     },
@@ -15,17 +15,22 @@
       "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "channel": "preview"
     },
     "production": {
       "extends": "base",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "channel": "production"
     }
   },
   "submit": {

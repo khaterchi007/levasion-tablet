@@ -16,6 +16,7 @@ const iosUrlScheme = GOOGLE_IOS_CLIENT_ID
 const config: ExpoConfig = {
   name: "L'Évasion Staff",
   slug: 'levasion-tablet',
+  owner: 'ebar0081',
   version: '1.0.0',
   orientation: 'default',
   icon: './assets/icon.png',
@@ -35,6 +36,10 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
   },
+  // EAS Update : mises à jour du code JS « over the air » (eas update --channel preview|production)
+  // sans réinstaller l'APK. Une mise à jour ne s'applique qu'aux APK de même version (runtimeVersion).
+  updates: { url: 'https://u.expo.dev/ca1db44a-571a-445c-b18f-2ada6492799b' },
+  runtimeVersion: { policy: 'appVersion' },
   plugins: [
     'expo-secure-store',
     'expo-audio',
@@ -44,8 +49,8 @@ const config: ExpoConfig = {
     apiUrl: API_URL,
     googleWebClientId: GOOGLE_WEB_CLIENT_ID,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
-    // Après `npx eas-cli init`, remplacer par l'ID affiché (ex: 'a1b2c3d4-…') et commiter.
-    eas: { projectId: process.env.EAS_PROJECT_ID ?? undefined },
+    // Projet EAS @ebar0081/levasion-tablet (créé par `eas init`)
+    eas: { projectId: 'ca1db44a-571a-445c-b18f-2ada6492799b' },
   },
 };
 
