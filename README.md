@@ -15,13 +15,42 @@ Application **Android / iOS** (Expo SDK 58, React Native) pour les serveurs du b
 
 ## Configuration
 
-Les valeurs sont dans [`eas.json`](eas.json) → `build.base.env` (ce ne sont pas des secrets) :
+| Variable | Où | Valeur |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | [`eas.json`](eas.json) → `build.base.env` | `https://levasion-bar.com` |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | **variable EAS** (expo.dev) | ID client OAuth **Web** (Google Cloud) — l'audience de l'ID token vérifiée par l'API |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | variable EAS (à créer si besoin) | ID client OAuth **iOS** (seulement si vous visez l'iPad) |
 
-| Variable | Valeur |
-|---|---|
-| `EXPO_PUBLIC_API_URL` | `https://levasion-bar.com` |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | ID client OAuth **Web** (Google Cloud) — c'est l'audience de l'ID token vérifiée par l'API |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | ID client OAuth **iOS** (seulement si vous visez l'iPad) |
+### Variables EAS
+
+Les identifiants Google sont stockés chez Expo (expo.dev → projet → **Environment variables**),
+dans les environnements `development`, `preview` et `production`. Chaque profil de `eas.json` est
+relié à l'environnement du même nom (`"environment": "preview"`…) : le build EAS les lit directement,
+qu'il soit lancé depuis votre PC ou depuis GitHub Actions (seul le secret GitHub `EXPO_TOKEN` est requis).
+
+```bash
+npx eas-cli env:list --environment preview          # voir les valeurs
+npx eas-cli env:create --name EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID --value "<id>.apps.googleusercontent.com" \
+  --environment development --environment preview --environment production --visibility plaintext
+npx eas-cli env:update --variable-name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID   # modifier une valeur
+```
+
+> Ne remettez pas ces variables dans `eas.json` : une valeur dans `env` y est prioritaire sur la variable EAS.
+> Ce ne sont pas des secrets (elles sont lisibles dans l'APK) : visibilité `plaintext`.
+
+### En local
+
+```bash
+npm run env:pull     # = eas env:pull --environment development → écrit .env.local (ignoré par git)
+```
+
+Expo charge `.env.local` automatiquement (`npm start`, `npx expo start`, `npx expo config`).
+Une variable déjà définie dans le shell reste prioritaire, par ex. pour viser une API locale :
+`EXPO_PUBLIC_API_URL=http://192.168.1.23:3000 npm start`.
+
+Avec l'environnement Docker de développement (`levasion-deploy/dev.sh`), l'ID est repris de ce
+`.env.local` par l'app **et** par l'API locale (audience vérifiée) : pas besoin de le recopier dans
+`levasion-deploy/.env.dev`. Relancez `npm run env:pull` si la variable change sur expo.dev.
 
 Identifiants d'application : `com.levasionbar.staff` (Android `package` et iOS `bundleIdentifier`, dans `app.config.ts`).
 
@@ -73,4 +102,5 @@ npx eas-cli build -p android --profile development   # une fois : "dev client" �
 npm start                                             # puis ouvrir l'app dev client
 ```
 
-Pour pointer sur une API locale : `EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 npm start`.
+Variables locales : voir [Configuration → En local](#en-local) (`npm run env:pull`).
+Pour pointer sur une API locale : `EXPO_PUBLIC_API_URL=http://192.168.1.23:3000 npm start`.
