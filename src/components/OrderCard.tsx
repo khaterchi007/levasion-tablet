@@ -20,6 +20,11 @@ export function OrderCard({
   const isNew = order.status === 'new';
   const waiting = (now - new Date(order.createdAt).getTime()) / 60000;
 
+  const pay = async () => {
+    if (await confirm(`Table ${order.table} : ${euros(order.totalCents)} encaissés ?`, 'Payée'))
+      onStatus(order.id, 'paid');
+  };
+
   const cancel = async () => {
     if (await confirm(`Annuler la commande de la table ${order.table} ?`, 'Annuler la commande'))
       onStatus(order.id, 'cancelled');
@@ -53,19 +58,25 @@ export function OrderCard({
         <Pressable onPress={cancel} style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && styles.pressed]}>
           <Text style={styles.btnGhostText}>Annuler</Text>
         </Pressable>
-        {isNew ? (
+        {order.status === 'new' && (
           <Pressable
-            onPress={() => onStatus(order.id, 'preparing')}
+            onPress={() => onStatus(order.id, 'accepted')}
             style={({ pressed }) => [styles.btn, styles.btnMain, pressed && styles.pressed]}
           >
-            <Text style={styles.btnMainText}>Prendre en charge</Text>
+            <Text style={styles.btnMainText}>Accepter</Text>
           </Pressable>
-        ) : (
+        )}
+        {order.status === 'accepted' && (
           <Pressable
             onPress={() => onStatus(order.id, 'served')}
             style={({ pressed }) => [styles.btn, styles.btnOk, pressed && styles.pressed]}
           >
             <Text style={styles.btnMainText}>Servie ✓</Text>
+          </Pressable>
+        )}
+        {order.status === 'served' && (
+          <Pressable onPress={pay} style={({ pressed }) => [styles.btn, styles.btnPay, pressed && styles.pressed]}>
+            <Text style={styles.btnMainText}>Payée · {euros(order.totalCents)}</Text>
           </Pressable>
         )}
       </View>
@@ -99,6 +110,7 @@ const styles = StyleSheet.create({
   btn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
   btnMain: { backgroundColor: colors.accent, flex: 2 },
   btnOk: { backgroundColor: colors.ok, flex: 2 },
+  btnPay: { backgroundColor: colors.info, flex: 2 },
   btnMainText: { color: colors.accentInk, fontWeight: '800', fontSize: 17 },
   btnGhost: { borderWidth: 1, borderColor: colors.line },
   btnGhostText: { color: colors.muted, fontSize: 16 },

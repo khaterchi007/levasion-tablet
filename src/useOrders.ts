@@ -6,7 +6,8 @@ import { api, ApiError } from './api';
 import { API_URL } from './config';
 import type { Order, OrderStatus } from './types';
 
-const ACTIVE: OrderStatus[] = ['new', 'preparing'];
+// Une commande reste à l'écran jusqu'à son paiement (ou son annulation)
+const ACTIVE: OrderStatus[] = ['new', 'accepted', 'served'];
 
 /**
  * Commandes actives, synchronisées en temps réel (Socket.IO).
@@ -62,6 +63,7 @@ export function useOrders(token: string, onUnauthorized: () => void) {
       player.seekTo(0).then(() => player.play()).catch(() => {});
     });
     socket.on('order:updated', (o: Order) => upsert(o));
+    socket.on('orders:purged', () => reload()); // purge nocturne (00:30 payées, 06:00 toutes)
 
     return () => {
       socket.removeAllListeners();

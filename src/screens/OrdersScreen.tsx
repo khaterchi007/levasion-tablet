@@ -21,7 +21,8 @@ export function OrdersScreen({
   }, []);
 
   const fresh = orders.filter((o) => o.status === 'new');
-  const inProgress = orders.filter((o) => o.status === 'preparing');
+  const inProgress = orders.filter((o) => o.status === 'accepted');
+  const toPay = orders.filter((o) => o.status === 'served');
 
   const column = (title: string, list: Order[], empty: string) => (
     <View style={wide ? styles.col : undefined}>
@@ -38,7 +39,8 @@ export function OrdersScreen({
   return (
     <ScrollView contentContainerStyle={[styles.root, wide && styles.rootWide]}>
       {column('Nouvelles', fresh, 'Aucune nouvelle commande')}
-      {column('En cours', inProgress, 'Rien en préparation')}
+      {column('En préparation', inProgress, 'Rien en préparation')}
+      {column('À encaisser', toPay, 'Rien à encaisser')}
     </ScrollView>
   );
 }

@@ -1,4 +1,5 @@
-export type OrderStatus = 'new' | 'preparing' | 'served' | 'cancelled';
+/** new → accepted (en préparation) → served → paid ; cancelled à tout moment avant paiement. */
+export type OrderStatus = 'new' | 'accepted' | 'served' | 'paid' | 'cancelled';
 
 export type OrderLine = {
   itemId: string;

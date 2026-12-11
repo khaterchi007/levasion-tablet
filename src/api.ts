@@ -31,7 +31,7 @@ export const api = {
     call<Session>('/api/auth/google', null, { method: 'POST', body: JSON.stringify({ idToken }) }),
 
   orders: (token: string) =>
-    call<{ orders: Order[] }>('/api/admin/orders?status=new,preparing', token).then((r) => r.orders),
+    call<{ orders: Order[] }>('/api/admin/orders?status=new,accepted,served', token).then((r) => r.orders),
 
   setStatus: (token: string, id: string, status: OrderStatus) =>
     call<Order>(`/api/admin/orders/${id}`, token, { method: 'PATCH', body: JSON.stringify({ status }) }),
