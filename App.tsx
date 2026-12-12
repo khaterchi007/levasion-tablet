@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -10,6 +10,7 @@ import { MenuScreen } from './src/screens/MenuScreen';
 import { BackofficeScreen } from './src/screens/BackofficeScreen';
 import { api, ApiError } from './src/api';
 import { useOrders } from './src/useOrders';
+import { useLayout } from './src/useLayout';
 import { colors } from './src/theme';
 import type { Role, Session } from './src/types';
 
@@ -53,28 +54,41 @@ function Dashboard({ session }: { session: Session }) {
     );
   }, [session.token, signOut, connected]);
   const isAdmin = role === 'admin';
+  const { wide } = useLayout();
   useEffect(() => {
     if (!isAdmin && tab === 'backoffice') setTab('orders');
   }, [isAdmin, tab]);
 
+  const tabs = (
+    <View style={[styles.tabs, wide && styles.tabsWide]}>
+      <Tab label={`Commandes${newCount ? ` (${newCount})` : ''}`} on={tab === 'orders'} onPress={() => setTab('orders')} />
+      <Tab label="Disponibilités" on={tab === 'menu'} onPress={() => setTab('menu')} />
+      {isAdmin && <Tab label="Back-office" on={tab === 'backoffice'} onPress={() => setTab('backoffice')} />}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
-      <View style={styles.bar}>
-        <Text style={styles.brand}>L'Évasion</Text>
-        <View style={styles.tabs}>
-          <Tab label={`Commandes${newCount ? ` (${newCount})` : ''}`} on={tab === 'orders'} onPress={() => setTab('orders')} />
-          <Tab label="Disponibilités" on={tab === 'menu'} onPress={() => setTab('menu')} />
-          {isAdmin && <Tab label="Back-office" on={tab === 'backoffice'} onPress={() => setTab('backoffice')} />}
+      {/* Paysage : tout sur une ligne. Portrait / téléphone : marque + compte, puis onglets défilables. */}
+      <View style={[styles.bar, !wide && styles.barStacked]}>
+        <View style={styles.barTop}>
+          <Text style={styles.brand}>L'Évasion</Text>
+          {wide && tabs}
+          <View style={styles.right}>
+            <View style={[styles.dot, { backgroundColor: connected ? colors.ok : colors.warn }]} />
+            <Text style={styles.user} numberOfLines={1}>
+              {connected ? `${session.user.name}${isAdmin ? ' · admin' : ''}` : 'Reconnexion…'}
+            </Text>
+            <Pressable onPress={signOut} hitSlop={10}>
+              <Text style={styles.logout}>Déconnexion</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.right}>
-          <View style={[styles.dot, { backgroundColor: connected ? colors.ok : colors.warn }]} />
-          <Text style={styles.user} numberOfLines={1}>
-            {connected ? `${session.user.name}${isAdmin ? ' · admin' : ''}` : 'Reconnexion…'}
-          </Text>
-          <Pressable onPress={signOut} hitSlop={10}>
-            <Text style={styles.logout}>Déconnexion</Text>
-          </Pressable>
-        </View>
+        {!wide && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsScroll}>
+            {tabs}
+          </ScrollView>
+        )}
       </View>
       {error && <Text style={styles.error}>{error}</Text>}
       {tab === 'orders' && <OrdersScreen orders={orders} onStatus={setStatus} />}
@@ -97,22 +111,18 @@ function Tab({ label, on, onPress }: { label: string; on: boolean; onPress: () =
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
+  bar: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  barStacked: { paddingBottom: 6, gap: 10 },
+  barTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  tabsScroll: { paddingBottom: 4 },
   brand: { color: colors.accent, fontSize: 24, fontFamily: 'serif' },
-  tabs: { flexDirection: 'row', gap: 8, flex: 1 },
+  tabs: { flexDirection: 'row', gap: 8 },
+  tabsWide: { flex: 1 },
   tab: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: colors.line },
   tabOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   tabText: { color: colors.text, fontSize: 16 },
   tabTextOn: { color: colors.accentInk, fontWeight: '700' },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 360 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 'auto', flexShrink: 1, maxWidth: 360 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   user: { color: colors.muted, flexShrink: 1 },
   logout: { color: colors.accent },

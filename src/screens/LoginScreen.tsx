@@ -47,7 +47,7 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
   brand: { color: colors.accent, fontSize: 48, fontFamily: 'serif' },
   sub: { color: colors.muted, letterSpacing: 4, textTransform: 'uppercase', marginBottom: 48 },
   btn: {
@@ -55,7 +55,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 36,
     borderRadius: 14,
-    minWidth: 320,
+    width: '100%',
+    maxWidth: 360,
     alignItems: 'center',
   },
   btnText: { color: colors.accentInk, fontSize: 18, fontWeight: '800' },

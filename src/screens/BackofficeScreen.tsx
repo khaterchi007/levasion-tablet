@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { FormModal, type Field } from '../components/FormModal';
 import { confirm, notify } from '../confirm';
 import { colors } from '../theme';
+import { useLayout } from '../useLayout';
 import { euros, parseEuros, type Category, type MenuItem, type Role, type TeamMember } from '../types';
 
 /**
@@ -73,6 +74,7 @@ function MenuEditor({ token, fail }: { token: string; fail: (e: unknown) => void
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
+  const { compact } = useLayout();
 
   const load = useCallback(() => {
     setLoading(true);
@@ -124,7 +126,7 @@ function MenuEditor({ token, fail }: { token: string; fail: (e: unknown) => void
         contentContainerStyle={styles.root}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />}
       >
-        <View style={styles.toolbar}>
+        <View style={[styles.toolbar, compact && styles.toolbarCompact]}>
           <Text style={styles.hint}>Les modifications sont visibles immédiatement par les clients.</Text>
           <Btn label="+ Catégorie" onPress={() => setModal({ kind: 'newCategory' })} primary />
         </View>
@@ -141,17 +143,21 @@ function MenuEditor({ token, fail }: { token: string; fail: (e: unknown) => void
             </View>
             {c.items.length === 0 && <Text style={styles.empty}>Aucun article</Text>}
             {c.items.map((item) => (
-              <View key={item.id} style={styles.item}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemName, !item.available && styles.off]}>
-                    {item.name}
-                    {!item.available && <Text style={styles.badge}>  épuisé</Text>}
-                  </Text>
-                  {!!item.description && <Text style={styles.desc}>{item.description}</Text>}
+              <View key={item.id} style={[styles.item, compact && styles.itemCompact]}>
+                <View style={styles.itemMain}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.itemName, !item.available && styles.off]}>
+                      {item.name}
+                      {!item.available && <Text style={styles.badge}>  épuisé</Text>}
+                    </Text>
+                    {!!item.description && <Text style={styles.desc}>{item.description}</Text>}
+                  </View>
+                  <Text style={styles.price}>{euros(item.priceCents)}</Text>
                 </View>
-                <Text style={styles.price}>{euros(item.priceCents)}</Text>
-                <Btn label="Modifier" onPress={() => setModal({ kind: 'editItem', item })} />
-                <Btn label="Supprimer" onPress={() => removeItem(item)} danger />
+                <View style={[styles.row, compact && styles.actionsCompact]}>
+                  <Btn label="Modifier" onPress={() => setModal({ kind: 'editItem', item })} />
+                  <Btn label="Supprimer" onPress={() => removeItem(item)} danger />
+                </View>
               </View>
             ))}
           </View>
@@ -223,6 +229,7 @@ const ROLE_LABEL: Record<Role, string> = { admin: 'Administrateur', staff: 'Serv
 function TeamEditor({ token, currentEmail, fail }: { token: string; currentEmail: string; fail: (e: unknown) => void }) {
   const [users, setUsers] = useState<TeamMember[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const { compact } = useLayout();
 
   const load = useCallback(() => {
     api.users(token).then(setUsers, fail);
@@ -251,7 +258,7 @@ function TeamEditor({ token, currentEmail, fail }: { token: string; currentEmail
   return (
     <>
       <ScrollView contentContainerStyle={styles.root}>
-        <View style={styles.toolbar}>
+        <View style={[styles.toolbar, compact && styles.toolbarCompact]}>
           <Text style={styles.hint}>
             Seuls ces comptes Google peuvent se connecter. Un <Text style={styles.strong}>serveur</Text> gère les commandes et les
             disponibilités ; un <Text style={styles.strong}>administrateur</Text> a en plus accès au back-office.
@@ -261,27 +268,29 @@ function TeamEditor({ token, currentEmail, fail }: { token: string; currentEmail
 
         <View style={styles.card}>
           {users.map((u) => (
-            <View key={u.email} style={styles.item}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemName}>
-                  {u.name || u.email}
-                  {u.email === currentEmail && <Text style={styles.badge}>  vous</Text>}
-                </Text>
-                <Text style={styles.desc}>
-                  {u.email}
-                  {u.lastLoginAt
-                    ? ` · dernière connexion ${new Date(u.lastLoginAt).toLocaleDateString('fr-FR')}`
-                    : ' · jamais connecté'}
-                </Text>
+            <View key={u.email} style={[styles.item, compact && styles.itemCompact]}>
+              <View style={styles.itemMain}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.itemName}>
+                    {u.name || u.email}
+                    {u.email === currentEmail && <Text style={styles.badge}>  vous</Text>}
+                  </Text>
+                  <Text style={styles.desc}>
+                    {u.email}
+                    {u.lastLoginAt
+                      ? ` · dernière connexion ${new Date(u.lastLoginAt).toLocaleDateString('fr-FR')}`
+                      : ' · jamais connecté'}
+                  </Text>
+                </View>
+                <Text style={[styles.role, u.role === 'admin' && { color: colors.accent }]}>{ROLE_LABEL[u.role]}</Text>
               </View>
-              <Text style={[styles.role, u.role === 'admin' && { color: colors.accent }]}>{ROLE_LABEL[u.role]}</Text>
               {u.locked ? (
-                <Text style={styles.locked}>principal</Text>
+                <Text style={[styles.locked, compact && styles.actionsCompact]}>principal</Text>
               ) : u.email === currentEmail ? null : (
-                <>
+                <View style={[styles.row, compact && styles.actionsCompact]}>
                   <Btn label={u.role === 'admin' ? 'Rétrograder' : 'Promouvoir'} onPress={() => toggleRole(u)} />
                   <Btn label="Retirer" onPress={() => remove(u)} danger />
-                </>
+                </View>
               )}
             </View>
           ))}
@@ -343,6 +352,7 @@ const styles = StyleSheet.create({
   subtabText: { color: colors.muted, fontSize: 17 },
   subtabTextOn: { color: colors.text, fontWeight: '700' },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 12 },
+  toolbarCompact: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
   hint: { color: colors.muted, flex: 1, fontSize: 14 },
   strong: { color: colors.text, fontWeight: '700' },
   card: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 14 },
@@ -357,13 +367,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
+  itemCompact: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+  itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  actionsCompact: { justifyContent: 'flex-end' },
   itemName: { color: colors.text, fontSize: 17 },
   off: { color: colors.muted },
   badge: { color: colors.warn, fontSize: 13 },
   desc: { color: colors.muted, fontSize: 13, marginTop: 2 },
   price: { color: colors.text, fontSize: 17, fontWeight: '600', minWidth: 80, textAlign: 'right' },
   empty: { color: colors.muted, paddingVertical: 8 },
-  role: { color: colors.muted, fontWeight: '600', minWidth: 110, textAlign: 'right' },
+  role: { color: colors.muted, fontWeight: '600', textAlign: 'right' },
   locked: { color: colors.muted, fontStyle: 'italic', fontSize: 13 },
   btn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.line },
   btnText: { color: colors.text, fontSize: 14 },
